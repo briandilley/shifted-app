@@ -43,8 +43,8 @@ Sign the installer and the app with the certificate or with Azure Trusted Signin
 
 ### 4. Auto-update
 
-1. Use `electron-updater` with the GitHub provider.
-2. Check for an update 1 minute after start, then every 6 hours.
+1. Use `electron-updater` with the GitHub provider. It replaces the update check of prompt 07. Keep the schedule and "Check for updates…" of "Updates" in `PRODUCT.md`.
+2. Download a newer version in the background.
 3. When an update is ready, add "Restart to update" to the app menu and the tray menu. Never restart on your own.
 4. The update check is the only network traffic that is not Google. Do not send any other data.
 5. AppImage updates itself. A `deb` does not. For a `deb`, show "A new version is available" with a link to the release page.

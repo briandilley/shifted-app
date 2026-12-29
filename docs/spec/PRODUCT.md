@@ -17,6 +17,7 @@ Shifted is a desktop app that keeps several Gmail accounts in one window. Each a
 
 - Shifted is not a web browser. It has no address bar and no browser tabs, and you cannot use it to visit websites in general.
 - Shifted is not a mail client. It does not call the Gmail API, and it does not draw mail itself. See `docs/adr/0001-wrap-gmail-web-interface.md`.
+- Shifted has no AI of its own. Agents that you use can connect to it. See "Connected agents".
 - Shifted does not run Chrome extensions in version 1. Electron supports only part of the Chrome extension APIs, and most Gmail extensions need parts that it does not have.
 
 ## Platforms
@@ -189,6 +190,7 @@ Cmd is the Command key on macOS. On Windows and Linux, use Ctrl in place of Cmd.
 | Gmail tab | Cmd+Shift+1 |
 | Calendar tab | Cmd+Shift+2 |
 | Reload the Google app | Cmd+R |
+| Find text in the page | Cmd+F |
 | Configuration | Cmd+, |
 | Add account | Cmd+Shift+N |
 | Snooze notifications | Cmd+Shift+S |
@@ -196,6 +198,23 @@ Cmd is the Command key on macOS. On Windows and Linux, use Ctrl in place of Cmd.
 - The order of the accounts in the sidebar decides the numbers 1 to 9.
 - The shortcuts are fixed in version 1. You cannot change them.
 - No shortcut of Shifted uses a key that Gmail or Calendar already uses. Example: Cmd+Shift+C adds Cc recipients in Gmail, so Shifted does not use it.
+
+## Find in page
+
+Cmd+F opens a Find bar for the visible Google app. On Windows and Linux, Ctrl+F opens it.
+The Edit menu also has "Find in page…". A child window searches its own page.
+Find searches text that the page loaded, including an open email. It does not search other messages or accounts.
+
+- The bar has a text field, the current match number, the total count, and Previous, Next, and Close buttons.
+- Typing searches without case sensitivity. Shifted highlights matches and scrolls to the current match.
+- Enter selects the next match. Shift+Enter selects the previous match. Both wrap around.
+- An unsuccessful search shows "No matches". An empty field clears the highlights and count.
+- Cmd+F in an open bar focuses the field and selects its text.
+- Escape in the bar or its Google page closes the bar and clears the highlights. Close does the same.
+- Closing the bar returns focus to its Google page.
+- An account change, a tab change, navigation, sign-out, a page crash, or closure of its window closes the bar.
+- Find does nothing when the window has no visible Google app or child page. The sign-in window has no Find bar.
+- Search text stays in memory. Shifted never saves it or sends it to a server.
 
 ## Page permissions
 
@@ -235,9 +254,56 @@ A configuration value, "Background loading", decides which Google apps stay load
 
 - When you close the main window, Shifted hides it and keeps running, so that badges and notifications continue.
 - On macOS, click the Dock icon to show the main window again. Quit is in the app menu (Cmd+Q).
-- On Windows and Linux, Shifted shows a tray icon with the total unread count. Click the tray icon to show the main window. The tray menu has Show, Snooze, and Quit.
+- On Windows and Linux, Shifted shows a tray icon with the total unread count. Click the tray icon to show the main window. The tray menu has Show, Snooze, "Check for updates…", and Quit.
 - Shifted remembers the size and position of the main window.
 - "Open at login" is a configuration switch. It is off by default.
+
+## Updates
+
+- Shifted checks for a newer version when it starts, and then every 6 hours. If a check fails, Shifted shows nothing. It checks again when the network comes back.
+- When an automatic check finds a newer version, Shifted shows one notification for that version. Click it to open the release page in the default browser. Snooze stops this notification.
+- "Check for updates…" checks at once and shows the result. It is in the Shifted menu on macOS. On Windows and Linux, it is in the Help menu and in the tray menu.
+- While a newer version is available, the menu item changes to "Download Shifted <version>…". It opens the release page.
+- Shifted does not install the new version. The packages of the main prompts are unsigned, and macOS lets only a signed app replace itself. The optional prompt for signed installers adds auto-update.
+- The releases are the GitHub releases of `briandilley/shifted-app`. If you ship your own build, change it to your repo.
+- The check sends only the name and the version of Shifted. It sends no cookies and no data about accounts.
+- A build that runs from source checks only when you click "Check for updates…".
+
+## Connected agents
+
+An AI agent on the same computer can use the accounts of Shifted through an MCP server. This feature comes from an optional prompt. See `docs/adr/0007-read-google-pages-for-agents.md`.
+
+Access:
+
+- The MCP server is off by default. You turn it on in the configuration.
+- Each account has an "Agent access" switch. It is off by default, also for a new account and an imported account.
+- A connected agent cannot see an account without agent access. It cannot learn that the account exists.
+- The server accepts only programs on the same computer that have its token. An agent connects over HTTP, or with a helper program over stdio. Both ways have the same tools.
+- If Shifted does not run, or Google signed the account out, the agent gets an error. Nothing starts, and no sign-in window opens.
+
+What a connected agent can do:
+
+- Search mail, and read messages and conversations. Reading never marks a message as read.
+- Download one attachment at a time, at most 25 MB, to a private folder. Shifted empties the folder when it quits.
+- Open a new message or a reply, with the text filled in. It opens in a child window that does not take the focus. You click Send. Opening a reply shows the conversation, so Gmail marks it as read.
+- Read Calendar events, and open a new event with its fields filled in. You click Save.
+- Show a message or an event in the main window.
+
+A connected agent cannot send, delete, or label mail. It cannot save or change an event, and it cannot change the configuration or the snooze.
+
+Files on a draft:
+
+- Before a file goes on a draft, Shifted asks you once for that draft. The question shows the path and the size of each file, the account, and the recipients.
+- You can answer "Always allow" for a file or for a folder. A folder includes its subfolders.
+- Shifted always asks about a hidden file and a file in a hidden folder. It checks the real path, not a link to it.
+
+What you see:
+
+- While the server runs, a mark in the sidebar shows each account with agent access.
+- The Agents page has a list of what agents did. The list has the time, the name of the agent, the action, and the account. It never has search words, subjects, or text of mail. Shifted keeps it in memory only.
+- The name of an agent is what the agent calls itself. Shifted cannot check it.
+
+A connected agent can send what it reads to its AI provider. The Agents page says so.
 
 ## Configuration
 
@@ -248,6 +314,7 @@ Settings
 +--------------+------------------------+
 | General      | Open at login     [ ]  |
 | Notifications| Background loading [v] |
+| Agents       | ...                    |
 | ------------ | Downloads ...          |
 | [A] alice    | Default email app [..] |
 | [B] work     |                        |
@@ -267,6 +334,14 @@ Notifications page:
 
 - Snooze state, with a button to stop the snooze.
 - A short note that tells you to keep Gmail's own new-mail notifications off.
+
+Agents page:
+
+- MCP server (off by default).
+- Agent access: one switch for each account.
+- Two buttons that copy the setup for an agent, for stdio and for HTTP. A third button makes a new token.
+- The files and folders that agents can always attach, each with a Remove button.
+- The activity list.
 
 One page for each account:
 
@@ -288,7 +363,7 @@ The exported configuration has these values:
 - For each account: the address, the nickname, the color, the place in the sidebar, the unread count source, the notification switches, and the quiet hours.
 - From the General page: background loading, "Ask where to save each file", and the "Always use this account" choice of the account picker.
 
-It leaves out the values that belong to one computer: open at login, the default email app, and the size and position of the window. It also leaves out the remembered answers for page permissions, the snooze, and the profile photos. Shifted gets each photo again after sign-in.
+It leaves out the values that belong to one computer: open at login, the default email app, and the size and position of the window. It also leaves out the remembered answers for page permissions, the snooze, the profile photos, and everything about connected agents. Shifted gets each photo again after sign-in.
 
 The General page of the configuration window has three buttons:
 
@@ -332,7 +407,8 @@ After the import, each new account shows a `Sign in` button in place of Gmail. T
 - Shifted has no sign-up, no license key, no telemetry, no crash reporting, and no configuration sync.
 - Shifted writes an exported configuration only after a click on `Export configuration…`. `Email it to myself` only opens a new message. You send it, or you discard it.
 - All data of Shifted stays on the computer: the account list, the configuration, and the sessions.
-- Shifted sends network traffic only to Google's own pages. During sign-in, it also goes to the pages of a company identity provider. A build with auto-update also asks for updates.
+- A connected agent gets mail and events only from accounts with agent access. It can send them to its AI provider. Shifted cannot control that.
+- Shifted sends network traffic only to Google's own pages. During sign-in, it also goes to the pages of a company identity provider. The update check also asks GitHub for the newest version. See "Updates".
 
 ## Distribution
 

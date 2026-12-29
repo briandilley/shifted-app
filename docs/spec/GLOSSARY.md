@@ -80,6 +80,18 @@ _Avoid_: settings window, preferences window
 A copy of the configuration, without sign-ins, that you move to another computer. It is a file or a block of text in an email.
 _Avoid_: backup, settings file, profile, sync
 
+**Build agent**:
+The AI coding agent that builds Shifted from these documents.
+_Avoid_: agent (when it can also mean a connected agent)
+
+**Connected agent**:
+An AI program on the same computer that uses Shifted through its MCP server.
+_Avoid_: agent (when it can also mean the build agent), client, assistant, bot
+
+**Agent access**:
+The permission of one account that lets connected agents see that account.
+_Avoid_: sharing, MCP access, agent permission
+
 **Default browser**:
 The web browser that the operating system opens for web links, for example Chrome, Safari, Edge, or Firefox.
 _Avoid_: external browser, system browser

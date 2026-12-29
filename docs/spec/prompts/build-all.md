@@ -107,4 +107,4 @@ After phase 10 is `done`:
 2. Tell the person that the build is complete.
 3. Tell the person to start Shifted with `npm run dev` and to do every row of `docs/manual-tests.md`.
 4. Give the person a short list of the choices in `docs/decisions.md`.
-5. Tell the person that the prompts 11 (installers and updates) and 12 (Touch ID passkeys) are optional. They need accounts and certificates of the person. Run them only at the request of the person.
+5. Tell the person that the prompts 11 (installers and updates), 12 (Touch ID passkeys), and 13 (connected agents) are optional. Prompts 11 and 12 need accounts and certificates of the person. Prompt 13 needs Go. Run them only at the request of the person.

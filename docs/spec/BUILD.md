@@ -12,6 +12,7 @@ The build tools are:
 - electron-vite, for the development server and the build of the main process, the preload scripts, and the renderer.
 - React with TypeScript, for the screens of Shifted: the sidebar, the tab bar, the account picker, the top line of the sign-in window, and the configuration. Styles are plain CSS modules, with no component kit. The look follows `DESIGN.md`. Google's pages are not part of this.
 - electron-builder, for installers on all three platforms. Its electron-updater part gives auto-update on macOS, Windows, and Linux (AppImage). The other choice, Electron Forge, has no auto-update for Linux.
+- Go, only for the small helper program of the optional prompt 13.
 
 ## Icon
 
@@ -51,3 +52,4 @@ Rules for tests:
 - Shifted locks the Electron fuses: `RunAsNode` off, `EnableNodeOptionsEnvironmentVariable` off, `EnableNodeCliInspectArguments` off, `EnableCookieEncryption` on, `EnableEmbeddedAsarIntegrityValidation` on, and `OnlyLoadAppFromAsar` on.
 - A certificate error blocks the page. Shifted never skips a certificate error.
 - A production build opens no remote debugging port.
+- The MCP server of the optional prompt 13 listens on `127.0.0.1` only. It refuses a request without its token, a request with an `Origin` header, and a request with another `Host` header.
