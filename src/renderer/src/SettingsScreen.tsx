@@ -22,6 +22,7 @@ import {
   type Snooze
 } from '../../shared/api'
 import {
+  AGENTS,
   ASKED_PERMISSION_NAMES,
   BACKGROUND_LOADING_NAMES,
   BACKGROUND_LOADING_NOTES,
@@ -32,6 +33,7 @@ import {
   WEEKDAYS
 } from '../strings'
 import { accountName, accountTitle } from './account-display'
+import AgentsPage from './AgentsPage'
 import Avatar from './Avatar'
 import controls from './controls.module.css'
 import styles from './SettingsScreen.module.css'
@@ -649,7 +651,7 @@ function SettingsScreen(): React.JSX.Element {
   // A removed account has no page. Show General in its place.
   const page = pageAccountId && state && !pageAccount ? 'general' : request.page
 
-  // The backdrop is --base on General and Notifications. On the page of an account, it
+  // The backdrop is --base on General, Notifications, and Agents. On the page of an account, it
   // has the tint of that account.
   const backdrop = useBackdrop(pageAccount?.color ?? null)
 
@@ -681,6 +683,7 @@ function SettingsScreen(): React.JSX.Element {
         <ul className={styles.entries}>
           {entry('general', SETTINGS.general)}
           {entry('notifications', SETTINGS.notifications)}
+          {entry('agents', AGENTS.title)}
         </ul>
         {accounts.length > 0 && <hr className={styles.separator} />}
         <ul className={styles.entries} aria-label={SETTINGS.accountsLabel}>
@@ -707,6 +710,8 @@ function SettingsScreen(): React.JSX.Element {
             />
           ) : page === 'notifications' ? (
             <NotificationsPage snooze={state.snooze} />
+          ) : page === 'agents' ? (
+            <AgentsPage state={state} />
           ) : (
             <GeneralPage state={state} />
           ))}

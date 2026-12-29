@@ -13,6 +13,7 @@ import {
   type WebContents
 } from 'electron'
 import type { AskedPermission, PagePermissions, PermissionAnswer } from '../shared/api'
+import { isAgentPage } from './agents/agent-pages'
 import { permissionCheck, permissionDecision, permissionQuestionWords } from './page-permissions'
 
 export interface SessionHandlerDeps {
@@ -105,7 +106,8 @@ export function configureAccountSession(
   const decide = (permission: string, contents: WebContents | null): Promise<boolean> => {
     const decision = permissionDecision(permission, deps.pagePermissions(accountId))
     if (decision === 'allow') return Promise.resolve(true)
-    if (decision === 'deny') return Promise.resolve(false)
+    // Nobody sees a hidden page of connected agents, so nobody can answer its question.
+    if (decision === 'deny' || isAgentPage(contents)) return Promise.resolve(false)
     return ask(permission as AskedPermission, contents)
   }
 
@@ -144,6 +146,7 @@ export function configureAccountSession(
   )
 
   accountSession.on('will-download', (_event, item, contents) => {
-    deps.download(item, contents)
+    if (isAgentPage(contents)) item.cancel()
+    else deps.download(item, contents)
   })
 }

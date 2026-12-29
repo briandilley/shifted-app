@@ -138,6 +138,7 @@ function App(): React.JSX.Element {
         accounts={state?.accounts ?? []}
         selectedAccountId={state?.selectedAccountId ?? null}
         showImport={state !== null && state.accounts.length === 0}
+        agentServerRunning={state?.agentServerRunning ?? false}
       />
       <main ref={contentAreaRef} className={styles.contentArea}>
         {state && <ContentPanel account={account} addAccountFirst={state.addAccountFirst} />}

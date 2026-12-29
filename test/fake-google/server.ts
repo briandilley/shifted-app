@@ -53,6 +53,12 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net'
 import { crc32, deflateSync } from 'node:zlib'
 import { FEED_LABELS } from '../../src/main/google-urls'
+import {
+  calendarAgentPage,
+  gmailAgentPage,
+  gmailAgentScript,
+  type FakeMessage
+} from './agent-pages'
 
 export const FAKE_ADDRESS = 'test@example.com'
 export const SESSION_COOKIE = 'FAKE_SID'
@@ -70,7 +76,7 @@ export interface RouteContext {
 
 export type RouteHandler = (context: RouteContext) => void | Promise<void>
 
-/** One route: an HTTP method (or `*` for all) and an exact path. */
+/** One route: an HTTP method (or `*` for all) and an exact path, or a path that ends with `*`. */
 export interface Route {
   method: string
   path: string
@@ -134,6 +140,8 @@ export interface FakeGoogleState {
   sessions: Map<string, FakeSession>
   /** How many times a signed-in session came to the fake sign-in path (the cookie hop). */
   signInHops: number
+  /** The messages of every address, for connected agents (see `agent-pages.ts`). */
+  messages: FakeMessage[]
 }
 
 /** The value that adds one message to the fake feeds (see `POST /control/feed-entry`). */
@@ -520,6 +528,12 @@ export const routes: Route[] = [
         redirect(res, hop)
         return
       }
+      const agentPage = gmailAgentPage(context.url, state.messages)
+      if (agentPage) {
+        res.writeHead(200, { 'Content-Type': agentPage.type, 'Cache-Control': 'no-store' })
+        res.end(agentPage.body)
+        return
+      }
       // Like Gmail, the account button links to "SignOutOptions" and holds the photo.
       sendHtml(
         res,
@@ -528,7 +542,7 @@ export const routes: Route[] = [
       <a href="/SignOutOptions" aria-label="Google Account: ${escapeHtml(session.address)}"><img class="gbii" src="/avatar.png" alt="" width="32" height="32" /></a>
     </header>
     <h1>Fake Gmail</h1>
-    <p id="address">${escapeHtml(session.address)}</p>${fakeGmailLinks(context.url)}`
+    <p id="address">${escapeHtml(session.address)}</p>${fakeGmailLinks(context.url)}${gmailAgentScript(state.messages)}`
       )
     }
   },
@@ -588,6 +602,18 @@ export const routes: Route[] = [
     <span id="notification-status"></span>
     <script>${notificationScript('notify', FAKE_REMINDER_TITLE, { body: 'Planning, 10:00 to 10:30', tag: 'reminder-1' })}</script>`
       )
+    }
+  },
+  {
+    method: 'GET',
+    path: '/calendar/*',
+    handler: (context) => {
+      const { res, url } = context
+      if (!currentSession(context)) {
+        redirect(res, '/signin', clearCookieHeaders(context))
+        return
+      }
+      sendHtml(res, 'Calendar', calendarAgentPage(url))
     }
   },
   {
@@ -756,6 +782,7 @@ export async function startFakeGoogle(
     feedFailure: null,
     sessions: new Map(),
     signInHops: 0,
+    messages: [],
     ...initialState
   }
   const serverRoutes = [...routes]
@@ -765,7 +792,9 @@ export async function startFakeGoogle(
     const method = req.method ?? 'GET'
     const route = serverRoutes.find(
       (candidate) =>
-        candidate.path === url.pathname && (candidate.method === '*' || candidate.method === method)
+        (candidate.path === url.pathname ||
+          (candidate.path.endsWith('*') && url.pathname.startsWith(candidate.path.slice(0, -1)))) &&
+        (candidate.method === '*' || candidate.method === method)
     )
     if (!route) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })

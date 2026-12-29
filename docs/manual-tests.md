@@ -80,15 +80,28 @@ Cmd is the Command key on macOS. On Windows and Linux, use Ctrl in place of Cmd.
 
 ## Find in page
 
-| Test | Result |
-| --- | --- |
-| Open a real email with repeated text. Use Cmd+F or Ctrl+F. Make sure that highlights and the count match the email. | Pending |
+| Test                                                                                                                          | Result  |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Open a real email with repeated text. Use Cmd+F or Ctrl+F. Make sure that highlights and the count match the email.           | Pending |
 | Use Enter, Shift+Enter, the arrow buttons, and Escape. Make sure that each action works and Escape returns focus to the page. | Pending |
-| Use Find in Calendar and a child window. Make sure that each search stays in its page. | Pending |
+| Use Find in Calendar and a child window. Make sure that each search stays in its page.                                        | Pending |
 
 ## Updates
 
-| Test | Result |
-| --- | --- |
+| Test                                                                                                                                                               | Result  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
 | Install an older release that has the update check, and start it. Make sure that a notification names the newest version, and that a click opens its release page. | Pending |
-| Click "Check for updates…" in the newest version. Make sure that Shifted says that it is up to date. | Pending |
+| Click "Check for updates…" in the newest version. Make sure that Shifted says that it is up to date.                                                               | Pending |
+
+## Connected agents
+
+| Test                                                                                                                                                                    | Result  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| In `Settings` > `Agents`, turn on the MCP server and agent access for one account. Copy the stdio setup into an agent. Make sure that the agent sees only that account. | Pending |
+| Ask the agent to read an unread email. Make sure that it stays unread in Gmail.                                                                                         | Pending |
+| Ask the agent to search for something that does not exist, then for something that does.                                                                                | Pending |
+| Ask the agent for a new email with a file. Make sure that Shifted asks first, that the window does not take the focus, that the upload ends, and that nothing is sent.  | Pending |
+| Ask the agent to reply to an email. Make sure that the text is in the reply. Ask again, and make sure that the agent hears about the draft.                             | Pending |
+| Ask the agent for your events of this week, for the details of an event with guests, and for a new event. Make sure that nothing is saved until you click Save.         | Pending |
+| Make sure that the activity list on the Agents page has each step.                                                                                                      | Pending |
+| Connect an agent with the HTTP setup. Click "New token", and make sure that the agent can no longer connect.                                                            | Pending |

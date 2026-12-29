@@ -12,6 +12,7 @@ import { optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { AccountPicker } from './account-picker'
 import { Accounts } from './accounts'
+import { Agents } from './agents/agents'
 import { AppBadge } from './app-badge'
 import { buildSnoozeMenu, setAppMenu, type AppMenuActions } from './app-menu'
 import { ConfigStore } from './config'
@@ -19,7 +20,7 @@ import { FindInPage } from './find-in-page'
 import { emailConfigurationToSelf } from './export-configuration'
 import { gmailMessageUrl, gmailUrl, isTestMode } from './google-urls'
 import { ImportWindow } from './import-window'
-import { registerIpc } from './ipc'
+import { registerIpc, type ConfigTransferIpc } from './ipc'
 import { newMailNotifications } from './new-mail'
 import { findMailtoArgument, isMailtoUrl } from './mailto'
 import { MailtoLinks } from './mailto-links'
@@ -269,14 +270,16 @@ function startShifted(): void {
     showMainWindow?.()
   })
   const memoryWindow = new MemoryWindow(accounts)
-  registerIpc(accounts, settings, screenPicker, accountPicker, {
+  const agents = new Agents(accounts, userData)
+  const configTransfer: ConfigTransferIpc = {
     importWindow,
     memoryWindow,
     // The compose path of `mailto:` links: Gmail of the account, in the main window, which
     // comes to the front.
     emailConfigurationToSelf: () =>
       emailConfigurationToSelf(accounts, (accountId, url) => mailtoLinks?.compose(accountId, url))
-  })
+  }
+  registerIpc(accounts, settings, screenPicker, accountPicker, configTransfer, agents)
   // The app badge shows the sum of the unread counts of all accounts.
   const badge = new AppBadge()
   accounts.subscribe((state) => badge.update(appBadgeTotal(state.accounts)))
@@ -463,6 +466,9 @@ function startShifted(): void {
   // (and the end-to-end tests) checks for updates on its own.
   if (app.isPackaged || isTestMode()) updates.start()
 
+  // The MCP server, if it is on in the configuration.
+  agents.start()
+
   // When the network comes back, read every feed at once, so that the badges come back.
   const network = new NetworkWatcher(
     () => net.isOnline(),
@@ -478,6 +484,7 @@ function startShifted(): void {
     quitting = true
     network.stop()
     updates.stop()
+    agents.stop()
     accounts.shutdown()
   })
   app.on('quit', () => {

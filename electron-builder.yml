@@ -13,8 +13,12 @@ files:
   - 'package.json'
 asarUnpack:
   - resources/**
+# The helper program for connected agents. `scripts/build-helper.mjs` builds it first.
 mac:
   category: public.app-category.productivity
+  extraResources:
+    - from: build/helper/mac-${arch}
+      to: helper
   target:
     - target: dmg
       arch: [arm64, x64]
@@ -28,10 +32,16 @@ mac:
     NSMicrophoneUsageDescription: A Gmail or Calendar page asks to use the microphone, for example in a Google Chat huddle.
 win:
   executableName: Shifted
+  extraResources:
+    - from: build/helper/win-${arch}
+      to: helper
   target:
     - target: nsis
       arch: [x64]
 linux:
+  extraResources:
+    - from: build/helper/linux-${arch}
+      to: helper
   target:
     - AppImage
   category: Network

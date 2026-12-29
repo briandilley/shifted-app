@@ -236,3 +236,27 @@
   align-items: center;
   gap: 12px;
 }
+
+/* The lists of the Agents page: the allowed files and the activity. */
+.agentList {
+  display: flex;
+  max-height: 220px;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.agentRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.agentText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

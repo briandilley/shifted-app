@@ -361,3 +361,20 @@ The person asked for "Check for updates", with a check at start and at intervals
 - **One notification for each version** in each run of Shifted. Snooze stops it, as it stops every notification. The menu item still names the version.
 - **A failed automatic check shows nothing.** Shifted checks again when the network comes back, or after 6 hours.
 - **A build that runs from source** checks only by hand, because it has no release to install.
+
+## Phase 13: connected agents (2026-12-28)
+
+The person asked for an MCP server, so that AI agents can use the accounts. The rules come from an interview with the person and from a prototype on a real account. They are in the section "Connected agents" of `PRODUCT.md` and in ADR 0007.
+
+- **Where things are.** `src/main/agents/` has one module for each part: the HTTP server, the tools, the hidden pages, the work in Gmail and Calendar, the markup of Google's pages (`page-scripts.ts`), and the files. `agents.ts` connects them.
+- **The Agents page has the "Agent access" switches** of all accounts, and the page of an account does not. So one page shows everything that agents can reach.
+- **`agents.json` is a file of its own**, because it has a token, and the exported configuration must never have it. "Agent access" is in `config.json`, because it belongs to an account.
+- **Downloaded attachments** go to `agent-attachments/` in the user data folder, and not to the temporary folder of the computer. So Shifted can also empty it at the next start after a crash.
+- **The question about files** shows after the draft opens. An agent can stop to wait for a slow answer. The draft is then still there, and the answer still works. If the person says no, the draft stays without the files, and the agent hears it.
+- **A reply shows no recipients in the question.** Shifted does not read them from Gmail. The question says "the people in the reply in this window", because the question is on that window.
+- **A search loads Gmail again** each time, in place of a change of the search in the open page. It is slower, but it can never return the rows of the search before.
+- **An empty search** is a list of results with no rows. Shifted looks a second time after 1 second.
+- **At most 10 open drafts**, so that a broken agent cannot fill the screen.
+- **The helper is a Go program**, about 6 MB. Shifted locks the `RunAsNode` fuse, so its own executable cannot be the helper.
+- **If the port is not free**, Shifted says so and forgets the port. It does not take a new one at once, because the HTTP setup of each agent has the old port.
+- **Not tested on real pages:** the end of an upload, and the guests of an event. The manual tests have both.

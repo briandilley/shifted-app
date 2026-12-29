@@ -178,3 +178,22 @@
   background: var(--field);
   color: var(--text);
 }
+
+/*
+ * The agent mark: a circle, 18 across, on the bottom-right corner of the avatar slot. It
+ * shows that connected agents can see the account now.
+ */
+.agentMark {
+  position: absolute;
+  right: 6px;
+  bottom: 0;
+  display: flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--surface);
+  pointer-events: none;
+}

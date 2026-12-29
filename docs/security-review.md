@@ -33,3 +33,23 @@ build (see the notes under the table) shows it.
 
 1. Fuses. `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --dir` on macOS (after `npm run build`), then `npx @electron/fuses read --app dist/mac/Shifted.app`, shows `RunAsNode` disabled, `EnableCookieEncryption` enabled, `EnableNodeOptionsEnvironmentVariable` disabled, `EnableNodeCliInspectArguments` disabled, `EnableEmbeddedAsarIntegrityValidation` enabled, and `OnlyLoadAppFromAsar` enabled. The packaged app starts. Windows and Linux builds use the same configuration, but this review did not build them.
 2. Remote debugging. The packaged macOS app, started with `--remote-debugging-port=9333`, answers nothing on that port. The same command with the development build opens the port, so the check works.
+
+## Connected agents (phase 13)
+
+| Rule                                                                                                                                                                 | File                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| The MCP server listens on `127.0.0.1` only. It is off by default.                                                                                                    | `src/main/agents/agent-server.ts`, `src/main/agents/agents-store.ts`                                                              |
+| Each request needs the token, which has 256 random bits. A request with an `Origin` header or another `Host` header is refused, so a web page cannot use the server. | `src/main/agents/agent-server.ts` (`isAllowedRequest`). Test: `test/unit/agent-server.test.ts`                                    |
+| The token is in a file with mode `600`. No screen gets it, and no log has it.                                                                                        | `src/main/agents/agents-store.ts`, `src/main/agents/agents.ts` (`copySetup`)                                                      |
+| An account without agent access gives the same answer as an address that does not exist.                                                                             | `src/main/agents/agents.ts` (`findAccount`). Test: `test/e2e/agents.spec.ts`                                                      |
+| No tool sends, saves, deletes, or labels anything.                                                                                                                   | `src/main/agents/agent-tools.ts`                                                                                                  |
+| An ID from an agent can have only letters, digits, and a few signs before it goes into a URL. Text goes into a page script only as a JSON string.                    | `src/main/google-urls.ts`, `src/main/agents/page-scripts.ts`                                                                      |
+| A hidden page has the web preferences of every Google page. It gets no permission, no download, and no new window.                                                   | `src/main/agents/agent-pages.ts`, `src/main/session-handlers.ts`                                                                  |
+| Shifted asks before a file goes on a draft. It checks the real path, and hidden files always need a question.                                                        | `src/main/agents/agent-files.ts`, `src/main/agents/attach-rules.ts`. Tests: `test/unit/agents.test.ts`, `test/e2e/agents.spec.ts` |
+| A downloaded attachment gets a safe name, in a folder that only the person can read.                                                                                 | `src/main/agents/raw-message.ts` (`safeFileName`), `src/main/agents/agent-files.ts`                                               |
+
+Known limits:
+
+- A program that runs as the person can read `agents.json` and connect. It can also read the other files of Shifted, so this is no new risk.
+- An allowed file can change between the answer and the upload.
+- Mail can have text that tries to trick an agent. Shifted tells the agent that mail is data, but it cannot make sure that the agent obeys.

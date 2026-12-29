@@ -269,6 +269,8 @@ export interface AccountState {
    * area shows "Loading…" in its place.
    */
   checkingSignIn: GoogleApp[]
+  /** "Agent access": connected agents can see this account. Off for a new account. */
+  agentAccess: boolean
 }
 
 /** The state that the screens of Shifted show. */
@@ -285,6 +287,65 @@ export interface ShiftedState {
    * main window then says "Add an account first".
    */
   addAccountFirst: boolean
+  /** True while the MCP server runs. Then the sidebar marks the accounts with agent access. */
+  agentServerRunning: boolean
+}
+
+/** A file or a folder that connected agents can always attach to a draft. */
+export interface AttachRule {
+  kind: 'file' | 'folder'
+  /** The real path, with no symbolic link in it. */
+  path: string
+}
+
+export function isAttachRule(value: unknown): value is AttachRule {
+  if (typeof value !== 'object' || value === null) return false
+  const { kind, path } = value as Record<string, unknown>
+  return (kind === 'file' || kind === 'folder') && typeof path === 'string'
+}
+
+/** What a connected agent did. There is one for each tool of the MCP server. */
+export type AgentAction =
+  | 'list-accounts'
+  | 'search-mail'
+  | 'read-message'
+  | 'read-conversation'
+  | 'download-attachment'
+  | 'draft-message'
+  | 'draft-reply'
+  | 'list-events'
+  | 'read-event'
+  | 'draft-event'
+  | 'show-message'
+  | 'show-event'
+
+/** One line of the activity list. It never has search words, subjects, or text of mail. */
+export interface AgentActivity {
+  /** The time in milliseconds since 1970. */
+  at: number
+  /** The name that the agent gives itself. Shifted cannot check it. */
+  agent: string
+  action: AgentAction
+  /** The address of the account, or `null` for the list of accounts. */
+  accountName: string | null
+}
+
+/** How an agent connects: with HTTP, or with the helper program over stdio. */
+export type AgentSetup = 'http' | 'helper'
+
+export function isAgentSetup(value: unknown): value is AgentSetup {
+  return value === 'http' || value === 'helper'
+}
+
+/** What the Agents page shows, besides the accounts. */
+export interface AgentsState {
+  enabled: boolean
+  running: boolean
+  /** Why the MCP server is on in the configuration but does not run, or `null`. */
+  problem: string | null
+  attachRules: AttachRule[]
+  /** The newest activity first, in memory only. */
+  activity: AgentActivity[]
 }
 
 /** A rectangle in the window, in points, where a Google page shows. */
@@ -295,8 +356,8 @@ export interface ViewBounds {
   height: number
 }
 
-/** A page of the configuration window: General, Notifications, or one account. */
-export type SettingsPage = 'general' | 'notifications' | `account/${string}`
+/** A page of the configuration window: General, Notifications, Agents, or one account. */
+export type SettingsPage = 'general' | 'notifications' | 'agents' | `account/${string}`
 
 /** The field of an account page that gets the keyboard focus. */
 export type SettingsFocus = 'nickname' | 'color' | 'notifications'
@@ -355,7 +416,7 @@ export function parseSettingsRequest(value: unknown): SettingsRequest | undefine
   if (focus !== undefined && !isSettingsFocus(focus)) return undefined
   const withFocus = (valid: SettingsPage): SettingsRequest =>
     focus === undefined ? { page: valid } : { page: valid, focus }
-  if (page === 'general' || page === 'notifications') return withFocus(page)
+  if (page === 'general' || page === 'notifications' || page === 'agents') return withFocus(page)
   const accountId = page.startsWith('account/') ? page.slice('account/'.length) : ''
   if (!ACCOUNT_ID_PART.test(accountId)) return undefined
   return withFocus(accountSettingsPage(accountId))
@@ -465,6 +526,20 @@ export interface ShiftedApi {
   cancelImport(): void
   /** The "Memory use" window only: the memory of each Google app of each account now. */
   getMemoryUse(): Promise<MemoryUse>
+  /** The configuration window only: what the Agents page shows. */
+  getAgents(): Promise<AgentsState>
+  /** Calls the listener each time the state of `getAgents` changes. */
+  onAgentsChanged(listener: (state: AgentsState) => void): () => void
+  /** Turn the MCP server on or off. */
+  setAgentServer(on: boolean): void
+  /** Turn "Agent access" of the account on or off. */
+  setAgentAccess(accountId: string, on: boolean): void
+  /** Copy the setup for an agent to the clipboard. */
+  copyAgentSetup(setup: AgentSetup): void
+  /** Make a new token, so that agents with the old one cannot connect. */
+  renewAgentToken(): void
+  /** Forget an "Always allow" answer. */
+  removeAttachRule(rule: AttachRule): void
 }
 
 /** The memory of one Google app of one account, in the "Memory use" window. */
@@ -571,7 +646,14 @@ export const IpcChannel = {
   readImportText: 'shifted:read-import-text',
   confirmImport: 'shifted:confirm-import',
   cancelImport: 'shifted:cancel-import',
-  getMemoryUse: 'shifted:get-memory-use'
+  getMemoryUse: 'shifted:get-memory-use',
+  getAgents: 'shifted:get-agents',
+  agentsChanged: 'shifted:agents-changed',
+  setAgentServer: 'shifted:set-agent-server',
+  setAgentAccess: 'shifted:set-agent-access',
+  copyAgentSetup: 'shifted:copy-agent-setup',
+  renewAgentToken: 'shifted:renew-agent-token',
+  removeAttachRule: 'shifted:remove-attach-rule'
 } as const
 
 /** The URL hash of the screen at the top of the sign-in window. */

@@ -19,6 +19,7 @@ Use Node.js 22.12 or newer.
 - `npm run dev`: starts Shifted in development mode.
 - `npm run build`: runs the type check, then builds the main process, the preload scripts, and the renderer into `out/`.
 - `npm run typecheck`: runs the TypeScript compiler with no output, for the main process, the renderer, and the tests.
+- `npm run build:helper`: builds the helper program for connected agents into `build/helper/`. It needs Go. `npm test` and the packages need it.
 - `npm test`: runs the Vitest unit tests in `test/unit/`.
 - `npm run test:e2e`: builds the app, then runs the Playwright end-to-end tests in `test/e2e/`.
 
@@ -28,6 +29,7 @@ Use Node.js 22.12 or newer.
 src/main/                 main process
 src/main/google-urls.ts   every Google URL, and nothing else
 src/main/user-agent.ts    the user agent of Shifted
+src/main/agents/          the MCP server and the tools for connected agents
 src/preload/              preload scripts
 src/renderer/             the React screens of Shifted
 src/renderer/strings.ts   every English text of the React screens
@@ -35,6 +37,8 @@ src/shared/               code that the main process and the renderer share
 test/unit/                Vitest tests
 test/e2e/                 Playwright tests
 test/fake-google/         the fake Google test server
+helper/                   the helper program for connected agents (Go)
+scripts/                  scripts of the build
 ```
 
 Other folders:

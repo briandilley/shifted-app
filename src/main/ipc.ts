@@ -6,6 +6,8 @@
 import { BrowserWindow, ipcMain, type WebContents } from 'electron'
 import {
   IpcChannel,
+  isAgentSetup,
+  isAttachRule,
   isBackgroundLoading,
   isGoogleApp,
   isNotificationKind,
@@ -17,6 +19,7 @@ import {
 import { buildAccountMenu } from './account-menu'
 import type { AccountPicker } from './account-picker'
 import type { Accounts } from './accounts'
+import type { Agents } from './agents/agents'
 import { isAccountId } from './config'
 import { isDefaultEmailApp, makeDefaultEmailApp } from './default-email-app'
 import { exportConfigurationToFile } from './export-configuration'
@@ -58,7 +61,8 @@ export function registerIpc(
   settings: SettingsWindow,
   screenPicker: ScreenPicker,
   accountPicker: AccountPicker,
-  transfer: ConfigTransferIpc
+  transfer: ConfigTransferIpc,
+  agents: Agents
 ): void {
   const isMainScreen = (sender: WebContents): boolean => accounts.isMainScreen(sender)
   /** The main window or the configuration window. */
@@ -284,5 +288,39 @@ export function registerIpc(
   ipcMain.handle(IpcChannel.getMemoryUse, (event) => {
     if (!transfer.memoryWindow.isScreen(event.sender)) throw new Error('Not the memory window.')
     return transfer.memoryWindow.info()
+  })
+
+  // Only the configuration window changes what connected agents can do.
+  agents.subscribe((state) => settings.send(IpcChannel.agentsChanged, state))
+
+  ipcMain.handle(IpcChannel.getAgents, (event) => {
+    if (!settings.isScreen(event.sender)) throw new Error('Not the configuration window.')
+    return agents.state()
+  })
+
+  ipcMain.on(IpcChannel.setAgentServer, (event, on: unknown) => {
+    if (!settings.isScreen(event.sender) || typeof on !== 'boolean') return
+    agents.setEnabled(on)
+  })
+
+  ipcMain.on(IpcChannel.setAgentAccess, (event, accountId: unknown, on: unknown) => {
+    if (!settings.isScreen(event.sender) || !isAccountId(accountId)) return
+    if (typeof on !== 'boolean') return
+    accounts.setAgentAccess(accountId, on)
+  })
+
+  ipcMain.on(IpcChannel.copyAgentSetup, (event, setup: unknown) => {
+    if (!settings.isScreen(event.sender) || !isAgentSetup(setup)) return
+    agents.copySetup(setup)
+  })
+
+  ipcMain.on(IpcChannel.renewAgentToken, (event) => {
+    if (!settings.isScreen(event.sender)) return
+    agents.renewToken()
+  })
+
+  ipcMain.on(IpcChannel.removeAttachRule, (event, rule: unknown) => {
+    if (!settings.isScreen(event.sender) || !isAttachRule(rule)) return
+    agents.removeAttachRule(rule)
   })
 }

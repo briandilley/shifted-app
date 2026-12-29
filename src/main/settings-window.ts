@@ -21,10 +21,13 @@ export class SettingsWindow {
   private window: BrowserWindow | null = null
 
   constructor(accounts: Accounts) {
-    accounts.subscribe((state) => {
-      const window = this.window
-      if (window && !window.isDestroyed()) window.webContents.send(IpcChannel.stateChanged, state)
-    })
+    accounts.subscribe((state) => this.send(IpcChannel.stateChanged, state))
+  }
+
+  /** Send a value to the screen of the open configuration window. */
+  send(channel: string, value: unknown): void {
+    const window = this.window
+    if (window && !window.isDestroyed()) window.webContents.send(channel, value)
   }
 
   /**

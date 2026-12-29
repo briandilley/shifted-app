@@ -12,6 +12,7 @@ The [releases page](https://github.com/briandilley/shifted-app/releases) has uns
 
 - Node.js 22.12 or newer. Node.js includes npm.
 - git.
+- Go 1.24 or newer, only to make a package or to run the unit tests. It builds the small helper program for AI agents.
 - A computer with macOS, Windows, or Linux.
 
 ## How to run it
@@ -37,7 +38,7 @@ The [releases page](https://github.com/briandilley/shifted-app/releases) has uns
 
 A window called "Shifted" opens. It shows "No accounts yet".
 
-To run the tests, use `npm test` (unit tests) and `npm run test:e2e` (end-to-end tests). On Linux, run the end-to-end tests in a desktop session, or under `xvfb-run`.
+To run the tests, run `npm run build:helper` once. Then use `npm test` (unit tests) and `npm run test:e2e` (end-to-end tests). On Linux, run the end-to-end tests in a desktop session, or under `xvfb-run`.
 
 ## How to build it
 
@@ -88,12 +89,29 @@ An installed Shifted checks GitHub for a newer version at start and every 6 hour
 
 Shifted does not install the new version. It opens the release page, where you download the package.
 
+## Connect an AI agent
+
+An AI agent on your computer, for example Claude Code, can use Shifted through its MCP server. It can search and read mail and events, and prepare drafts. It cannot send mail or save events: you click Send or Save.
+
+1. Open `Settings` > `Agents` and turn on "MCP server".
+2. Turn on "Agent access" for each account that agents can use. All other accounts stay invisible.
+3. Click "Copy setup (stdio)" and paste it into the MCP configuration of the agent. If the agent uses HTTP, click "Copy setup (HTTP)" in place of it.
+
+Things to know:
+
+- An agent can send what it reads to its AI provider.
+- Reading does not mark a message as read. A draft reply does, because it opens the conversation.
+- Shifted asks before an agent attaches a file. You can always allow a file or a folder.
+- The HTTP setup has a secret token. "New token" makes the old one useless.
+- `Settings` > `Agents` shows what agents did since Shifted started.
+
 ## Known limits
 
 - Passkeys do not work on macOS and Linux. When Google asks for a passkey, click "Try another way".
 - Google can change its sign-in rules or remove the Atom feed at any time. The unread badges and the new-mail notifications come from the Atom feed.
 - Links to Google Docs and Drive open in the default browser, which can be signed in as another account.
 - Chrome extensions do not run in Shifted.
+- The tools for AI agents read Google's own pages. Google can change these pages at any time. Then a tool shows an error until an update of Shifted.
 - On Windows and Linux, Ctrl+, opens the configuration window (`Settings`). Gmail also uses Ctrl+, for "Advance to previous chat or compose", so this Gmail key does not work in Shifted. This was a choice of the person who owns the spec. On macOS, Shifted uses Cmd+, and takes no key from Gmail.
 
 ## Where Shifted keeps its data
@@ -110,6 +128,8 @@ The folder has:
 
 - `config.json`: the account list and the configuration.
 - `window-state.json`: the size and position of the main window.
+- `agents.json`: the MCP server for AI agents: on or off, its port, its secret token, and the files that agents can always attach.
+- `agent-attachments/`: attachments that an agent downloaded. Shifted deletes them when it quits.
 - `photos/`: the saved profile photos.
 - `Partitions/`: the sessions of the accounts, with their cookies. These are your sign-ins.
 - Other files that Electron and Chromium make, for example caches.

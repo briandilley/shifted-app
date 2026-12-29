@@ -252,3 +252,109 @@ export function spellCheckDictionaryUrl(): string | undefined {
   const server = testServerUrl()
   return server ? `${server}/spellcheck/` : undefined
 }
+
+// The pages that connected agents need. See `docs/adr/0007-read-google-pages-for-agents.md`
+// in the spec repo.
+
+/** An ID of a Gmail message or conversation: a number in hexadecimal. */
+export function isGmailId(value: string): boolean {
+  return /^[0-9a-f]{10,20}$/i.test(value)
+}
+
+/** An ID of a Calendar event, as the Calendar page gives it. */
+export function isCalendarEventId(value: string): boolean {
+  return /^[\w=-]{4,1024}$/.test(value)
+}
+
+/** The search results of Gmail. */
+export function gmailSearchUrl(query: string): string {
+  return `${gmailUrl()}#search/${encodeURIComponent(query)}`
+}
+
+/** One conversation in Gmail. */
+export function gmailConversationUrl(conversationId: string): string {
+  return `${gmailUrl()}#all/${conversationId}`
+}
+
+/**
+ * One message as the raw text of RFC 5322, with its attachments. Gmail does not mark the
+ * message as read.
+ *
+ * @param key The key of the Gmail page of the account (see `GMAIL_KEY_SCRIPT`).
+ */
+export function gmailRawMessageUrl(key: string, messageId: string): string {
+  const query = new URLSearchParams({
+    ui: '2',
+    ik: key,
+    view: 'att',
+    th: messageId,
+    attid: '0',
+    disp: 'comp',
+    safe: '1',
+    zw: ''
+  })
+  return `${gmailUrl()}?${query}`
+}
+
+/** The print view of a conversation. Gmail does not mark the conversation as read. */
+export function gmailPrintUrl(key: string, conversationId: string): string {
+  const query = new URLSearchParams({ ik: key, view: 'pt', search: 'all', th: conversationId })
+  return `${gmailUrl()}?${query}`
+}
+
+/** A new message in a window of its own. */
+export function gmailNewMessageUrl(fields: {
+  to: string
+  cc: string
+  bcc: string
+  subject: string
+}): string {
+  const query = new URLSearchParams({
+    view: 'cm',
+    fs: '1',
+    tf: '1',
+    to: fields.to,
+    cc: fields.cc,
+    bcc: fields.bcc,
+    su: fields.subject
+  })
+  return `${gmailUrl()}?${query}`
+}
+
+function calendarPage(path: string): string {
+  return `${calendarUrl().replace(/\/$/, '')}/${path}`
+}
+
+/** The week of Calendar that has this date, in the form `2026-12-28`. */
+export function calendarWeekUrl(date: string): string {
+  const [year, month, day] = date.split('-').map(Number)
+  return calendarPage(`week/${year}/${month}/${day}`)
+}
+
+/** The page of one event. */
+export function calendarEventUrl(eventId: string): string {
+  return calendarPage(`eventedit/${encodeURIComponent(eventId)}`)
+}
+
+/**
+ * A new event with these fields filled in. Nothing is saved until the person clicks Save.
+ *
+ * @param fields.dates The start and the end, for example
+ *   `20261230T170000Z/20261230T180000Z`, or `20261230/20261231` for a whole day.
+ */
+export function calendarNewEventUrl(fields: {
+  title: string
+  dates: string
+  details: string
+  location: string
+  guests: readonly string[]
+}): string {
+  const query = new URLSearchParams({
+    text: fields.title,
+    dates: fields.dates,
+    details: fields.details,
+    location: fields.location
+  })
+  if (fields.guests.length > 0) query.set('add', fields.guests.join(','))
+  return calendarPage(`eventedit?${query}`)
+}

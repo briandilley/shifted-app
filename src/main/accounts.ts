@@ -47,7 +47,7 @@ import { Downloads } from './downloads'
 import { feedErrorText, readFeed, type FeedEntry, type FeedFetch, type FeedResult } from './feed'
 import { findProfilePhotoUrl, readInboxCount } from './gmail-page'
 import { FEED_LABELS, isProfilePhotoUrl } from './google-urls'
-import type { LinkHandlers } from './link-handlers'
+import { applyLinkRules, type LinkHandlers } from './link-handlers'
 import { setOpenAtLogin } from './login-item'
 import type { GoogleAppProcesses } from './memory-use'
 import { NewMailTracker } from './new-mail'
@@ -141,6 +141,9 @@ export class Accounts {
   /** The entry IDs of the feed that Shifted saw for each account, in memory only. */
   private readonly newMail = new NewMailTracker()
   private readonly newMailListeners = new Set<NewMailListener>()
+  private readonly agentAccessListeners = new Set<(accountId: string) => void>()
+  /** True while the MCP server runs. The configuration of it is in `agents/`. */
+  private agentServerRunning = false
   /** The timer that ends the snooze. */
   private snoozeTimer: ReturnType<typeof setTimeout> | null = null
   private selectedAccountId: string | null
@@ -216,7 +219,8 @@ export class Accounts {
       general: { ...this.config.general },
       snooze: snooze ? { ...snooze } : null,
       mailtoDefaultAccountId: this.config.mailto.defaultAccountId,
-      addAccountFirst: this.addAccountFirst && this.config.accounts.length === 0
+      addAccountFirst: this.addAccountFirst && this.config.accounts.length === 0,
+      agentServerRunning: this.agentServerRunning
     }
   }
 
@@ -669,6 +673,49 @@ export class Accounts {
     }
   }
 
+  /** Turn "Agent access" of the account on or off. */
+  setAgentAccess(accountId: string, on: boolean): void {
+    const account = this.findAccount(accountId)
+    if (!account || (account.agentAccess ?? false) === on) return
+    this.updateAccount(accountId, { agentAccess: on ? true : undefined })
+    if (!on) this.endAgentAccess(accountId)
+  }
+
+  /** The MCP server started or stopped. The sidebar shows it. */
+  setAgentServerRunning(running: boolean): void {
+    if (this.agentServerRunning === running) return
+    this.agentServerRunning = running
+    this.publish()
+  }
+
+  /**
+   * Call the listener when agents can no longer use the session of an account: the access
+   * is off, or the session ends. It must close its pages at once.
+   */
+  onAgentAccessEnded(listener: (accountId: string) => void): void {
+    this.agentAccessListeners.add(listener)
+  }
+
+  private endAgentAccess(accountId: string): void {
+    for (const listener of this.agentAccessListeners) listener(accountId)
+  }
+
+  /** The session of an account, for the reads of connected agents. */
+  sessionOf(accountId: string): Electron.Session {
+    return this.session(accountId)
+  }
+
+  /**
+   * Open a child window for a draft of a connected agent, with the link rules of every
+   * child window. It does not take the focus.
+   */
+  openDraftWindow(accountId: string): BrowserWindow {
+    const window = this.childWindows.openDraft(accountId, this.accountName(accountId))
+    applyLinkRules(window.webContents, accountId, 'child-window', this.links)
+    this.childWindows.add(accountId, window, this.accountName(accountId), 'about:blank')
+    return window
+  }
+
   /** Forget the saved answers to the page permissions of the account. */
   resetPagePermissions(accountId: string): void {
     const account = this.findAccount(accountId)
@@ -778,6 +825,7 @@ export class Accounts {
 
   private async removeNow(accountId: string): Promise<void> {
     // 1. Close the views and the child windows of the account.
+    this.endAgentAccess(accountId)
     this.closeSignInWindow(accountId)
     this.childWindows.close(accountId)
     this.views?.close(accountId)
@@ -820,6 +868,7 @@ export class Accounts {
   }
 
   private async signOutNow(accountId: string): Promise<void> {
+    this.endAgentAccess(accountId)
     this.closeSignInWindow(accountId)
     this.childWindows.close(accountId)
     this.views?.close(accountId)
@@ -1195,7 +1244,8 @@ export class Accounts {
       ),
       checkingSignIn: GOOGLE_APPS.filter(
         (googleApp) => this.views?.isCheckingSignIn(account.id, googleApp) ?? false
-      )
+      ),
+      agentAccess: account.agentAccess ?? false
     }
   }
 

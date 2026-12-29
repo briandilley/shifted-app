@@ -1,4 +1,4 @@
-import { Import, Plus } from 'lucide-react'
+import { Bot, Import, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { unreadBadgeText, type AccountState } from '../../shared/api'
 import { MAIN } from '../strings'
@@ -18,6 +18,8 @@ interface SidebarProps {
   selectedAccountId: string | null
   /** Show "Import configuration…" below "Add account". The main window does it with no accounts. */
   showImport: boolean
+  /** True while the MCP server runs. Then each account with agent access has a mark. */
+  agentServerRunning: boolean
 }
 
 interface Drag {
@@ -80,7 +82,12 @@ function UnreadBadge({ account }: { account: AccountState }): React.JSX.Element 
  * The list of accounts is one stop of the Tab key. The Up and Down arrow keys (and Home
  * and End) move the focus through the accounts, and Enter selects the focused account.
  */
-function Sidebar({ accounts, selectedAccountId, showImport }: SidebarProps): React.JSX.Element {
+function Sidebar({
+  accounts,
+  selectedAccountId,
+  showImport,
+  agentServerRunning
+}: SidebarProps): React.JSX.Element {
   const [drag, setDrag] = useState<Drag | null>(null)
   // After a drop, the new order shows until the main process sends it back.
   const [dropped, setDropped] = useState<{ ids: string[]; from: AccountState[] } | null>(null)
@@ -209,6 +216,7 @@ function Sidebar({ accounts, selectedAccountId, showImport }: SidebarProps): Rea
         {shown.map((account) => {
           const selected = account.id === selectedAccountId
           const dragging = drag?.moving === true && drag.accountId === account.id
+          const agentsSee = agentServerRunning && account.agentAccess
           return (
             <li
               key={account.id}
@@ -229,10 +237,10 @@ function Sidebar({ accounts, selectedAccountId, showImport }: SidebarProps): Rea
                 }}
                 type="button"
                 className={styles.account}
-                aria-label={sidebarAccountLabel(account)}
+                aria-label={sidebarAccountLabel(account, agentsSee)}
                 aria-current={selected ? 'true' : undefined}
                 tabIndex={account.id === tabStopId ? 0 : -1}
-                title={accountTooltip(account)}
+                title={accountTooltip(account, agentsSee)}
                 data-account-id={account.id}
                 onFocus={() => setFocusedId(account.id)}
                 onClick={() => {
@@ -247,6 +255,11 @@ function Sidebar({ accounts, selectedAccountId, showImport }: SidebarProps): Rea
               >
                 <Avatar account={account} size={38} />
                 <UnreadBadge account={account} />
+                {agentsSee && (
+                  <span className={styles.agentMark} data-agent-mark aria-hidden="true">
+                    <Bot size={12} strokeWidth={1.75} />
+                  </span>
+                )}
               </button>
             </li>
           )

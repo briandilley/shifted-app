@@ -76,11 +76,15 @@ describe('the macOS usage descriptions', () => {
   })
 })
 
-/** The web addresses outside `google-urls.ts`. The last two are the update check. */
+/**
+ * The web addresses outside `google-urls.ts`: the Atom format, the update check, and the
+ * MCP server on this computer.
+ */
 const OTHER_ADDRESSES: readonly string[] = [
   'http://purl.org/atom/ns#',
   'https://api.github.com/repos/${CODE_REPO}/releases/latest',
-  'https://github.com/${CODE_REPO}/releases/tag/v${version}'
+  'https://github.com/${CODE_REPO}/releases/tag/v${version}',
+  'http://127.0.0.1:${this.config.port}/mcp'
 ]
 
 describe('the sources', () => {
@@ -100,7 +104,7 @@ describe('the sources', () => {
     expect(filesThatContain(/\baskForMediaAccess\b/)).toEqual([])
   })
 
-  it('have no web address outside google-urls.ts, except the Atom format and the update check', () => {
+  it('have no web address outside google-urls.ts, except the known ones', () => {
     const offenders = listFiles(SRC)
       .filter((file) => file !== join(SRC, 'main', 'google-urls.ts'))
       .flatMap((file) =>
@@ -132,6 +136,7 @@ describe('the avatar with no photo', () => {
       automaticFeedLearned: false,
       pageProblems: {},
       checkingSignIn: [],
+      agentAccess: false,
       ...change
     }
   }

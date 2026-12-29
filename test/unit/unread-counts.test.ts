@@ -168,7 +168,8 @@ describe('the badges', () => {
       unreadFeed: 'primary',
       automaticFeedLearned: false,
       pageProblems: {},
-      checkingSignIn: []
+      checkingSignIn: [],
+      agentAccess: false
     }
   }
 

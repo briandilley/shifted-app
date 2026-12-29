@@ -159,3 +159,13 @@ The companion spec adds Find after the read-only snapshot in this repository.
 `src/main/app-menu.ts` and `src/main/tray.ts` have the menu item.
 `test/unit/update-check.test.ts` tests the versions, the answer of GitHub, the schedule, and the menus.
 `test/e2e/updates.spec.ts` tests the check at start, the notification, "Check for updates…", and the headers of the request.
+
+## Connected agents
+
+`src/main/agents/agent-server.ts` accepts the requests, and `src/main/agents/agent-tools.ts` has the tools. `helper/main.go` is the helper program.
+`src/main/agents/agents.ts` checks the access and keeps the activity list. `src/renderer/src/AgentsPage.tsx` is the Agents page.
+`src/main/agents/agent-google.ts` reads mail and events, and opens drafts. `src/main/agents/agent-files.ts` asks about files.
+`test/unit/agent-server.test.ts` tests the token, web pages, other hosts, the tools, and the helper with a restart.
+`test/unit/agents.test.ts` tests the allowed files, raw messages, dates, IDs, `agents.json`, and that agent access is never exported.
+`test/e2e/agents.spec.ts` tests the access, the activity list, the sidebar mark, each read tool, drafts, files, and the event tools on fake pages.
+The tests with real Google pages are in `docs/manual-tests.md`.

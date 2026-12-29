@@ -170,12 +170,12 @@ export function windowCount(app: ElectronApplication): Promise<number> {
 
 /**
  * The URLs of the Google pages that show in the main window: the visible child views of
- * the main window. The main window is the only window whose screen has no URL hash.
+ * the main window. The main window is the only window of a Shifted screen with no URL hash.
  */
 export function visibleMainWindowPages(app: ElectronApplication): Promise<string[]> {
   return app.evaluate(({ BrowserWindow, WebContentsView }) => {
-    const main = BrowserWindow.getAllWindows().find(
-      (window) => !window.webContents.getURL().includes('#')
+    const main = BrowserWindow.getAllWindows().find((window) =>
+      /^file:[^#]*$/.test(window.webContents.getURL())
     )
     if (!main) return []
     return main.contentView.children
@@ -202,8 +202,8 @@ export interface VisibleGoogleApp {
  */
 export function evaluateInContentArea(app: ElectronApplication, script: string): Promise<unknown> {
   return app.evaluate(async ({ BrowserWindow, WebContentsView }, code) => {
-    const main = BrowserWindow.getAllWindows().find(
-      (window) => !window.webContents.getURL().includes('#')
+    const main = BrowserWindow.getAllWindows().find((window) =>
+      /^file:[^#]*$/.test(window.webContents.getURL())
     )
     const visible = (main?.contentView.children ?? [])
       .filter((view): view is Electron.WebContentsView => view instanceof WebContentsView)

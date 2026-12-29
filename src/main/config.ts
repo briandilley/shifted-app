@@ -81,6 +81,11 @@ export interface AccountConfig {
    * means false. Shifted removes the field after the first sign-in.
    */
   signInNeeded?: true
+  /**
+   * "Agent access": connected agents can see this account. Missing means off. It is never
+   * exported, and an import does not change it.
+   */
+  agentAccess?: true
 }
 
 export interface Config {
@@ -234,6 +239,8 @@ function parseAccount(value: unknown): AccountConfig | undefined {
   if (!quietHours) return undefined
   const signInNeeded = value['signInNeeded'] ?? false
   if (typeof signInNeeded !== 'boolean') return undefined
+  const agentAccess = value['agentAccess'] ?? false
+  if (typeof agentAccess !== 'boolean') return undefined
   return {
     id,
     email,
@@ -246,7 +253,8 @@ function parseAccount(value: unknown): AccountConfig | undefined {
     automaticFeed,
     notifications,
     quietHours,
-    ...(signInNeeded ? { signInNeeded: true as const } : {})
+    ...(signInNeeded ? { signInNeeded: true as const } : {}),
+    ...(agentAccess ? { agentAccess: true as const } : {})
   }
 }
 

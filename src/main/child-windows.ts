@@ -29,6 +29,19 @@ export class ChildWindows {
     }
   }
 
+  /** Open a child window for a draft of a connected agent. It does not take the focus. */
+  openDraft(accountId: string, accountName: string): BrowserWindow {
+    const window = new BrowserWindow({
+      ...this.options(accountId, accountName),
+      width: 900,
+      height: 760,
+      show: false,
+      webPreferences: googlePageWebPreferences(accountSession(accountId), true)
+    })
+    window.showInactive()
+    return window
+  }
+
   /**
    * Keep track of a new child window of the account, and give it its title.
    *

@@ -1,6 +1,9 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import {
   IpcChannel,
+  type AgentSetup,
+  type AgentsState,
+  type AttachRule,
   type FindResult,
   type BackgroundLoading,
   type ExportFileResult,
@@ -96,7 +99,16 @@ const shifted: ShiftedApi = Object.freeze({
     ipcRenderer.invoke(IpcChannel.readImportText, text) as Promise<ImportReadResult>,
   confirmImport: () => ipcRenderer.send(IpcChannel.confirmImport),
   cancelImport: () => ipcRenderer.send(IpcChannel.cancelImport),
-  getMemoryUse: () => ipcRenderer.invoke(IpcChannel.getMemoryUse) as Promise<MemoryUse>
+  getMemoryUse: () => ipcRenderer.invoke(IpcChannel.getMemoryUse) as Promise<MemoryUse>,
+  getAgents: () => ipcRenderer.invoke(IpcChannel.getAgents) as Promise<AgentsState>,
+  onAgentsChanged: (listener: (state: AgentsState) => void) =>
+    listen(IpcChannel.agentsChanged, listener),
+  setAgentServer: (on: boolean) => ipcRenderer.send(IpcChannel.setAgentServer, on),
+  setAgentAccess: (accountId: string, on: boolean) =>
+    ipcRenderer.send(IpcChannel.setAgentAccess, accountId, on),
+  copyAgentSetup: (setup: AgentSetup) => ipcRenderer.send(IpcChannel.copyAgentSetup, setup),
+  renewAgentToken: () => ipcRenderer.send(IpcChannel.renewAgentToken),
+  removeAttachRule: (rule: AttachRule) => ipcRenderer.send(IpcChannel.removeAttachRule, rule)
 })
 
 contextBridge.exposeInMainWorld('shifted', shifted)

@@ -187,6 +187,7 @@ describe('the accessible name of an account in the sidebar', () => {
       automaticFeedLearned: false,
       pageProblems: {},
       checkingSignIn: [],
+      agentAccess: false,
       ...change
     }
   }

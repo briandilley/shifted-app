@@ -1,5 +1,6 @@
 /**
- * Every assumption of Shifted about the markup of the Gmail page, and nothing else.
+ * Every assumption of Shifted about the markup of the Gmail page, and nothing else. The
+ * tools of connected agents have their own in `agents/page-scripts.ts`.
  *
  * Google can change the Gmail page at any time. When a lookup here stops working, fix it
  * in this module only.

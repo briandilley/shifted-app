@@ -1,5 +1,5 @@
 import type { AccountState } from '../../shared/api'
-import { NEW_ACCOUNT, unreadText, unreadWarningText } from '../strings'
+import { AGENTS_SEE_ACCOUNT, NEW_ACCOUNT, unreadText, unreadWarningText } from '../strings'
 
 /** The account name is the email address. A new account has no address yet. */
 export function accountName(account: AccountState): string {
@@ -12,8 +12,9 @@ export function accountTitle(account: AccountState): string {
 }
 
 /** The text that shows when you point to an account: the nickname and the address. */
-export function accountTooltip(account: AccountState): string {
-  return account.nickname ? `${account.nickname}\n${accountName(account)}` : accountName(account)
+export function accountTooltip(account: AccountState, agentsSee = false): string {
+  const lines = [account.nickname, accountName(account), agentsSee ? AGENTS_SEE_ACCOUNT : '']
+  return lines.filter(Boolean).join('\n')
 }
 
 /** The accessible name of an account: the nickname and the address. */
@@ -37,9 +38,9 @@ export function unreadDescription(
  * The accessible name of the button of an account in the sidebar: the name of the account
  * and what its unread badge says, for example "work@company.com, 3 unread".
  */
-export function sidebarAccountLabel(account: AccountState): string {
-  const unread = unreadDescription(account)
-  return unread ? `${accountLabel(account)}, ${unread}` : accountLabel(account)
+export function sidebarAccountLabel(account: AccountState, agentsSee = false): string {
+  const parts = [accountLabel(account), unreadDescription(account), agentsSee && AGENTS_SEE_ACCOUNT]
+  return parts.filter(Boolean).join(', ')
 }
 
 /** The letter that the avatar shows when Shifted has no photo. */

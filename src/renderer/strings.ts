@@ -12,6 +12,7 @@
 import { accountColorName } from '../shared/account-colors'
 import type {
   AccountStatus,
+  AgentAction,
   AskedPermission,
   BackgroundLoading,
   GoogleApp,
@@ -46,6 +47,9 @@ export const unreadText = (count: number): string => `${count} unread`
 
 /** The unread part of the accessible name of an account when the last read failed. */
 export const unreadWarningText = (reason: string): string => `unread count not available: ${reason}`
+
+/** The mark of an account that connected agents can see now. */
+export const AGENTS_SEE_ACCOUNT = 'Agents can see this account'
 
 // The main window
 
@@ -204,6 +208,53 @@ export const WEEKDAYS: readonly { day: number; name: string; short: string }[] =
   { day: 6, name: 'Saturday', short: 'Sat' },
   { day: 0, name: 'Sunday', short: 'Sun' }
 ]
+
+// The Agents page of the configuration window
+
+export const AGENTS = {
+  title: 'Agents',
+  server: 'MCP server',
+  serverNote:
+    'AI agents on this computer can connect to Shifted. They can search and read mail and events, and prepare drafts. They cannot send mail or save events: you click Send or Save.',
+  privacyNote:
+    'An agent can send what it reads to its AI provider. Mail can also have text that tries to trick an agent. Check each draft before you send it.',
+  access: 'Agent access',
+  accessNote: 'Agents see only the accounts that are on here. The sidebar marks them.',
+  noAccounts: 'No accounts yet.',
+  connect: 'Connect an agent',
+  copyHelper: 'Copy setup (stdio)',
+  copyHttp: 'Copy setup (HTTP)',
+  renewToken: 'New token',
+  copied: 'Copied. Paste it into the MCP configuration of the agent.',
+  tokenRenewed: 'Agents with the old HTTP setup can no longer connect.',
+  connectNote:
+    'Use stdio if you are not sure. The HTTP setup has a secret token: keep it as you keep a password.',
+  files: 'Files that agents can always attach',
+  noFiles: 'None. Shifted asks each time.',
+  folder: (path: string): string => `${path} and its subfolders`,
+  filesNote: 'Shifted always asks about hidden files and about files in hidden folders.',
+  remove: 'Remove',
+  removeRule: (path: string): string => `Remove ${path}`,
+  activity: 'Activity',
+  noActivity: 'Nothing yet.',
+  activityNote:
+    'What agents did since Shifted started. Shifted does not save this list. The name is what the agent calls itself.'
+} as const
+
+export const AGENT_ACTION_NAMES: Readonly<Record<AgentAction, string>> = {
+  'list-accounts': 'listed the accounts',
+  'search-mail': 'searched mail',
+  'read-message': 'read a message',
+  'read-conversation': 'read a conversation',
+  'download-attachment': 'downloaded an attachment',
+  'draft-message': 'opened a new message',
+  'draft-reply': 'opened a reply',
+  'list-events': 'listed events',
+  'read-event': 'read an event',
+  'draft-event': 'opened a new event',
+  'show-message': 'showed a conversation',
+  'show-event': 'showed an event'
+}
 
 // The account picker
 
