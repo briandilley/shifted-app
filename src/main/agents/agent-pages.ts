@@ -41,6 +41,16 @@ export async function loadPage(contents: WebContents, url: string): Promise<void
 }
 
 /**
+ * Run a script of `page-scripts.ts` once. This is the only place that runs a script for
+ * connected agents.
+ *
+ * @returns The value, or `null` when the script fails, for example while the page changes.
+ */
+export async function runInPage<T>(contents: WebContents, script: string): Promise<T | null> {
+  return (await contents.executeJavaScript(script).catch(() => null)) as T | null
+}
+
+/**
  * Run the script until it returns something other than `null` or `false`.
  *
  * @returns The value, or `null` when the time ends or the page closes.
@@ -53,7 +63,7 @@ export async function waitFor<T>(
   const end = Date.now() + timeoutMs
   while (!contents.isDestroyed()) {
     // A script fails while the page changes. Then try again.
-    const value = (await contents.executeJavaScript(script).catch(() => null)) as T | null
+    const value = await runInPage<T>(contents, script)
     if (value !== null && (value as unknown) !== false) return value
     if (Date.now() >= end) break
     await wait(POLL_MS)

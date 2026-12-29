@@ -81,11 +81,15 @@ describe('gmail-page', () => {
     expect(parseProfilePhotoUrl(`https://photos.example/${'a'.repeat(5000)}`)).toBeUndefined()
   })
 
-  it('is the only file in src/ that calls executeJavaScript', () => {
+  it('is the only file in src/ that calls executeJavaScript, besides the pages of agents', () => {
     const callers = listFiles(SRC)
       .filter((file) => readFileSync(file, 'utf8').includes('executeJavaScript('))
       .map((file) => relative(SRC, file))
-    expect(callers).toEqual([join('main', 'gmail-page.ts')])
+    // `agent-pages.ts` has one function that runs the scripts of `agents/page-scripts.ts`.
+    expect(callers.sort()).toEqual([
+      join('main', 'agents', 'agent-pages.ts'),
+      join('main', 'gmail-page.ts')
+    ])
   })
 })
 

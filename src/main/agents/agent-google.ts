@@ -21,7 +21,7 @@ import {
 } from '../google-urls'
 import { sessionGet, type SessionResponse } from '../session-fetch'
 import { AgentError, SIGNED_OUT_MESSAGE } from './agent-error'
-import { checkSignedIn, loadPage, wait, waitFor, type AgentPages } from './agent-pages'
+import { checkSignedIn, loadPage, runInPage, wait, waitFor, type AgentPages } from './agent-pages'
 import {
   ATTACHMENT_FIELD,
   COMPOSE_READY_SCRIPT,
@@ -257,7 +257,7 @@ export class AgentGoogle {
 
   private async insertText(contents: WebContents, text: string): Promise<void> {
     if (text === '') return
-    const done = (await contents.executeJavaScript(insertTextScript(text))) as boolean
+    const done = await runInPage<boolean>(contents, insertTextScript(text))
     if (!done) throw new AgentError(CHANGED_MESSAGE)
   }
 
