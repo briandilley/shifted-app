@@ -59,7 +59,9 @@ describe('the snooze menus', () => {
     runShortcut: () => undefined,
     snooze: () => undefined,
     stopSnooze: () => undefined,
-    showMemoryUse: () => undefined
+    showMemoryUse: () => undefined,
+    checkForUpdates: () => undefined,
+    downloadUpdate: () => undefined
   }
 
   it('have the four choices and "Stop snooze", which is off when no snooze runs', () => {

@@ -34,6 +34,8 @@ export interface ShiftedTestRecords {
   appBadgeTotal: number
   /** The notifications of new mail, Calendar, and Chat that passed the rules, in order. */
   notifications: RecordedNotification[]
+  /** The notifications of the update check, in order. */
+  updateNotifications: Omit<RecordedNotification, 'accountId' | 'kind'>[]
   /**
    * How many times "Make Shifted the default email app" ran. In test mode, Shifted never
    * changes the default email app of the computer.
@@ -71,6 +73,7 @@ export function testRecords(): ShiftedTestRecords | undefined {
     downloadNotifications: [],
     appBadgeTotal: 0,
     notifications: [],
+    updateNotifications: [],
     makeDefaultEmailApp: 0,
     openAtLogin: [],
     hasTray: false,

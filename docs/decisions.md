@@ -349,3 +349,15 @@ The main process accepts Find messages only from the main frame of its own bar. 
 The sign-in window and other Shifted screens have no Find bar. This keeps Find scoped to the Google page that the person reads.
 
 Shifted attaches shortcuts to existing web contents at startup as well as pages created later. This covers accounts restored before the shortcut handler starts.
+
+## Phase 07: update check (2026-12-28)
+
+The person asked for "Check for updates", with a check at start and at intervals. The spec repo defines it in the section "Updates" of `PRODUCT.md` and in prompt 07.
+
+- **Shifted only tells the person.** It does not download or install a release. The packages are unsigned, and macOS lets only a signed app replace itself. Prompt 11 replaces this check with auto-update for signed packages.
+- **Two modules.** `src/main/update-check.ts` has the versions, the schedule, and the check, and needs no Electron. `src/main/updates.ts` has the message boxes, the notification, and the request.
+- **The request** goes to the public releases API of GitHub. It uses a session of its own in memory, so it has no cookie of an account. Its user agent is only `Shifted/<version>`.
+- **The answer is untrusted.** Shifted takes only a version of the form `v1.2.3` from it, and makes the URL of the release page itself.
+- **One notification for each version** in each run of Shifted. Snooze stops it, as it stops every notification. The menu item still names the version.
+- **A failed automatic check shows nothing.** Shifted checks again when the network comes back, or after 6 hours.
+- **A build that runs from source** checks only by hand, because it has no release to install.

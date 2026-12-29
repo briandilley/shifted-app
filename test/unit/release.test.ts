@@ -76,6 +76,13 @@ describe('the macOS usage descriptions', () => {
   })
 })
 
+/** The web addresses outside `google-urls.ts`. The last two are the update check. */
+const OTHER_ADDRESSES: readonly string[] = [
+  'http://purl.org/atom/ns#',
+  'https://api.github.com/repos/${CODE_REPO}/releases/latest',
+  'https://github.com/${CODE_REPO}/releases/tag/v${version}'
+]
+
 describe('the sources', () => {
   it('load no Chrome extension', () => {
     expect(filesThatContain(/\bloadExtension\b|\bextensions\.loadExtension\b/)).toEqual([])
@@ -93,12 +100,12 @@ describe('the sources', () => {
     expect(filesThatContain(/\baskForMediaAccess\b/)).toEqual([])
   })
 
-  it('have no web address outside google-urls.ts, except the name of the Atom format', () => {
+  it('have no web address outside google-urls.ts, except the Atom format and the update check', () => {
     const offenders = listFiles(SRC)
       .filter((file) => file !== join(SRC, 'main', 'google-urls.ts'))
       .flatMap((file) =>
         (readFileSync(file, 'utf8').match(/https?:\/\/[^\s'"`)>]+/g) ?? [])
-          .filter((url) => url !== 'http://purl.org/atom/ns#')
+          .filter((url) => !OTHER_ADDRESSES.includes(url))
           .map((url) => `${relative(SRC, file)}: ${url}`)
       )
     expect(offenders).toEqual([])

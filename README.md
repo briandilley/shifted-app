@@ -82,6 +82,12 @@ A child window searches its own page. Find searches only text that the page load
 Press Enter for the next match or Shift+Enter for the previous match. The arrow buttons do the same.
 Press Escape to close the bar and return to the page. An account change or a tab change closes the bar.
 
+## Updates
+
+An installed Shifted checks GitHub for a newer version at start and every 6 hours. If it finds one, it shows a notification. "Check for updates…" checks at once. It is in the Shifted menu on macOS, and in the Help menu and the tray menu on Windows and Linux.
+
+Shifted does not install the new version. It opens the release page, where you download the package.
+
 ## Known limits
 
 - Passkeys do not work on macOS and Linux. When Google asks for a passkey, click "Try another way".

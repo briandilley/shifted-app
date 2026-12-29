@@ -3,7 +3,8 @@
  * `docs/spec/PRODUCT.md`.
  *
  * The icon is the app icon with the total unread count, drawn in code. A click on the
- * icon shows the main window. The menu of the icon has Show, Snooze, and Quit.
+ * icon shows the main window. The menu of the icon has Show, Snooze, the update check, and
+ * Quit.
  *
  * On Linux, the tray needs a desktop that supports status icons. Shifted asks the session
  * bus for the StatusNotifierItem host, `org.kde.StatusNotifierWatcher`. If it is not
@@ -13,7 +14,12 @@ import { Menu, nativeImage, Tray, type NativeImage } from 'electron'
 import { execFileSync } from 'node:child_process'
 import icon from '../../resources/icon.png?asset'
 import { unreadBadgeText, type Snooze } from '../shared/api'
-import { snoozeMenuTemplate, type SnoozeMenuActions } from './app-menu'
+import {
+  snoozeMenuTemplate,
+  updateMenuItem,
+  type SnoozeMenuActions,
+  type UpdateMenuActions
+} from './app-menu'
 import { drawTrayIconBitmap } from './badge-image'
 
 /** The size of the tray icon image in pixels. Shifted shows it at 16 by 16 points. */
@@ -22,7 +28,7 @@ const TRAY_ICON_PIXELS = 32
 /** The names of the items of the tray menu. */
 export const TRAY_MENU_LABELS = { show: 'Show', snooze: 'Snooze', quit: 'Quit' } as const
 
-export interface TrayActions extends SnoozeMenuActions {
+export interface TrayActions extends SnoozeMenuActions, UpdateMenuActions {
   /** Show the main window and bring it to the front. */
   show(): void
   quit(): void
@@ -67,6 +73,7 @@ export class ShiftedTray {
   private readonly appIcon: NativeImage
   private total = 0
   private snooze: Snooze | null
+  private availableUpdate: string | null = null
 
   constructor(
     private readonly actions: TrayActions,
@@ -96,6 +103,12 @@ export class ShiftedTray {
     this.updateMenu()
   }
 
+  /** Show this newer version, or "Check for updates…" for `null`. */
+  setAvailableUpdate(version: string | null): void {
+    this.availableUpdate = version
+    this.updateMenu()
+  }
+
   destroy(): void {
     if (!this.tray.isDestroyed()) this.tray.destroy()
   }
@@ -108,6 +121,7 @@ export class ShiftedTray {
           label: TRAY_MENU_LABELS.snooze,
           submenu: snoozeMenuTemplate(this.actions, this.snooze)
         },
+        updateMenuItem(this.actions, this.availableUpdate),
         { type: 'separator' },
         { label: TRAY_MENU_LABELS.quit, click: () => this.actions.quit() }
       ])

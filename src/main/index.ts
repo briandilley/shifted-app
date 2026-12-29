@@ -17,7 +17,7 @@ import { buildSnoozeMenu, setAppMenu, type AppMenuActions } from './app-menu'
 import { ConfigStore } from './config'
 import { FindInPage } from './find-in-page'
 import { emailConfigurationToSelf } from './export-configuration'
-import { gmailMessageUrl, gmailUrl } from './google-urls'
+import { gmailMessageUrl, gmailUrl, isTestMode } from './google-urls'
 import { ImportWindow } from './import-window'
 import { registerIpc } from './ipc'
 import { newMailNotifications } from './new-mail'
@@ -42,6 +42,7 @@ import { deleteLeftoverSessionFolders } from './session-folders'
 import { isTrayAvailable, ShiftedTray } from './tray'
 import { testRecords } from './test-hooks'
 import { appBadgeTotal } from './unread-counts'
+import { Updates } from './updates'
 import { applyUserAgent } from './user-agent'
 import {
   MAIN_WINDOW_MIN_SIZE,
@@ -365,8 +366,24 @@ function startShifted(): void {
     catchShortcuts(contents, (action) => runShortcut(action, contents))
   }
 
-  // The app menu shows every shortcut. It changes when the snooze or the accounts change.
+  // The update check. The menus show the newer version that it finds.
+  const updates = new Updates({
+    isSnoozed: () => accounts.snooze() !== null,
+    onChanged: () => updateAppMenu()
+  })
+  const updateActions = {
+    checkForUpdates: (): void => {
+      updates.checkByHand().catch((error: unknown) => {
+        console.error('Shifted could not show the result of the update check:', error)
+      })
+    },
+    downloadUpdate: (): void => updates.download()
+  }
+
+  // The app menu shows every shortcut. It changes when the snooze, the accounts, or the
+  // available update change.
   const menuActions: AppMenuActions = {
+    ...updateActions,
     runShortcut,
     snooze: (choice) => accounts.setSnooze(choice),
     stopSnooze: () => accounts.stopSnooze(),
@@ -378,17 +395,19 @@ function startShifted(): void {
   const updateAppMenu = (): void => {
     const snooze = accounts.snooze()
     const names = accountNames()
-    const key = JSON.stringify([snooze, names])
+    const key = JSON.stringify([snooze, names, updates.available])
     if (key === menuKey) return
     menuKey = key
-    setAppMenu(menuActions, snooze, names)
+    setAppMenu(menuActions, snooze, names, updates.available)
     tray?.setSnooze(snooze)
+    tray?.setAvailableUpdate(updates.available)
   }
 
   // The tray icon of Windows and Linux.
   const tray = hasTray
     ? new ShiftedTray(
         {
+          ...updateActions,
           show: () => {
             bringMainWindowToFront()
           },
@@ -440,10 +459,17 @@ function startShifted(): void {
     accountPhoto: (accountId) => accounts.account(accountId)?.photo ?? null
   })
 
+  // A build that runs from source has no release to install, so only a packaged Shifted
+  // (and the end-to-end tests) checks for updates on its own.
+  if (app.isPackaged || isTestMode()) updates.start()
+
   // When the network comes back, read every feed at once, so that the badges come back.
   const network = new NetworkWatcher(
     () => net.isOnline(),
-    () => accounts.networkBack()
+    () => {
+      accounts.networkBack()
+      updates.networkBack()
+    }
   )
   network.start()
 
@@ -451,6 +477,7 @@ function startShifted(): void {
   app.on('before-quit', () => {
     quitting = true
     network.stop()
+    updates.stop()
     accounts.shutdown()
   })
   app.on('quit', () => {

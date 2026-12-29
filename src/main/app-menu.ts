@@ -25,6 +25,9 @@ export const SNOOZE_ACCELERATOR = shortcut(SNOOZE_CHOICES_MENU_ITEM_ID).accelera
 /** The id of the item of the Help menu that opens the "Memory use" window. */
 export const MEMORY_USE_MENU_ITEM_ID = 'memory-use'
 
+/** The id of the menu item of the update check. */
+export const UPDATES_MENU_ITEM_ID = 'updates'
+
 /** The label of the item that stops the snooze. */
 export const STOP_SNOOZE_LABEL = 'Stop snooze'
 
@@ -33,7 +36,14 @@ export interface SnoozeMenuActions {
   stopSnooze(): void
 }
 
-export interface AppMenuActions extends SnoozeMenuActions {
+export interface UpdateMenuActions {
+  /** Check for a newer version now, and show the result. */
+  checkForUpdates(): void
+  /** Open the release page of the newer version. */
+  downloadUpdate(): void
+}
+
+export interface AppMenuActions extends SnoozeMenuActions, UpdateMenuActions {
   /** Run the action of a shortcut: Settings, Add account, the accounts, and so on. */
   runShortcut(action: ShortcutAction): void
   /** Open the "Memory use" window. */
@@ -92,19 +102,40 @@ export function snoozeMenuTemplate(
   ]
 }
 
+/** "Check for updates…", or "Download Shifted 1.1.0…" after a check found that version. */
+export function updateMenuItem(
+  actions: UpdateMenuActions,
+  availableUpdate: string | null
+): MenuItemConstructorOptions {
+  return availableUpdate === null
+    ? {
+        id: UPDATES_MENU_ITEM_ID,
+        label: 'Check for updates…',
+        click: () => actions.checkForUpdates()
+      }
+    : {
+        id: UPDATES_MENU_ITEM_ID,
+        label: `Download Shifted ${availableUpdate}…`,
+        click: () => actions.downloadUpdate()
+      }
+}
+
 /**
  * The application menu.
  *
  * @param accountNames The names of the accounts, in the order of the sidebar. The
  *   Accounts menu has an item for each place from 1 to 9. A place with no account shows
  *   "Account N" and is off.
+ * @param availableUpdate The newer version that the update check found, or `null`.
  */
 export function appMenuTemplate(
   actions: AppMenuActions,
   snooze: Snooze | null,
   accountNames: readonly string[] = [],
-  platform: NodeJS.Platform = process.platform
+  platform: NodeJS.Platform = process.platform,
+  availableUpdate: string | null = null
 ): MenuItemConstructorOptions[] {
+  const updates = updateMenuItem(actions, availableUpdate)
   const settings = shortcutItem(
     actions,
     SETTINGS_MENU_ITEM_ID,
@@ -170,10 +201,12 @@ export function appMenuTemplate(
     ]
   }
   const windowMenu: MenuItemConstructorOptions = { role: 'windowMenu' }
-  // The Help menu shows the memory of each Google app of each account.
+  // The Help menu shows the memory of each Google app of each account. On Windows and Linux,
+  // it also has the update check, which is in the Shifted menu on macOS.
   const help: MenuItemConstructorOptions = {
     role: 'help',
     submenu: [
+      ...(platform === 'darwin' ? [] : [updates]),
       { id: MEMORY_USE_MENU_ITEM_ID, label: 'Memory use', click: () => actions.showMemoryUse() }
     ]
   }
@@ -184,6 +217,7 @@ export function appMenuTemplate(
         label: 'Shifted',
         submenu: [
           { role: 'about' },
+          updates,
           { type: 'separator' },
           settings,
           { type: 'separator' },
@@ -225,15 +259,20 @@ export function appMenuTemplate(
 }
 
 /**
- * Set the application menu of Shifted. Call it again when the snooze or the names and
- * the order of the accounts change.
+ * Set the application menu of Shifted. Call it again when the snooze, the names and the
+ * order of the accounts, or the available update change.
  */
 export function setAppMenu(
   actions: AppMenuActions,
   snooze: Snooze | null,
-  accountNames: readonly string[]
+  accountNames: readonly string[],
+  availableUpdate: string | null
 ): void {
-  Menu.setApplicationMenu(Menu.buildFromTemplate(appMenuTemplate(actions, snooze, accountNames)))
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate(
+      appMenuTemplate(actions, snooze, accountNames, process.platform, availableUpdate)
+    )
+  )
 }
 
 /** The small menu of the snooze choices that Cmd+Shift+S opens. */

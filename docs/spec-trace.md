@@ -152,3 +152,10 @@ The companion spec adds Find after the read-only snapshot in this repository.
 `src/main/shortcuts.ts` and `src/main/app-menu.ts` expose Cmd+F and Ctrl+F.
 `test/e2e/find.spec.ts` tests page search, counts, navigation between matches, focus, account changes, Calendar, child windows, and sender restrictions.
 `test/unit/shortcuts.test.ts` tests the shortcut table on all three platforms. The real Google tests are in `docs/manual-tests.md`.
+
+## Updates
+
+`src/main/update-check.ts` has the schedule and compares the versions. `src/main/updates.ts` shows the result.
+`src/main/app-menu.ts` and `src/main/tray.ts` have the menu item.
+`test/unit/update-check.test.ts` tests the versions, the answer of GitHub, the schedule, and the menus.
+`test/e2e/updates.spec.ts` tests the check at start, the notification, "Check for updates…", and the headers of the request.
