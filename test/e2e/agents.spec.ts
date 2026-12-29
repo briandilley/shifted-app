@@ -187,7 +187,7 @@ test('a connected agent reads mail and events, and prepares drafts', async ({
   expect(await call(client, 'draft_message', draft)).toContain('did not allow the files')
   const [question] = await questions(shifted)
   expect(question?.message).toBe('Attach report.txt to this draft?')
-  expect(question?.detail).toContain(`${realpathSync(file)} (4 bytes)`)
+  expect(question?.detail).toContain(`${realpathSync.native(file)} (4 bytes)`)
   expect(question?.detail).toContain(`Account: ${ANA}`)
   expect(question?.detail).toContain(`To: ${BO}`)
   const refused = await findPage(shifted, (url) => url.includes('view=cm'))
@@ -211,7 +211,7 @@ test('a connected agent reads mail and events, and prepares drafts', async ({
   await expect(replyPage.locator('#files')).toHaveText('report.txt 4')
   await replyPage.close()
   expect(await questions(shifted)).toHaveLength(1)
-  await expect(settings.getByText(realpathSync(file))).toBeVisible()
+  await expect(settings.getByText(realpathSync.native(file))).toBeVisible()
   expect(await call(client, 'draft_reply', reply)).toContain('It has the file.')
   expect(await questions(shifted)).toHaveLength(1)
 
